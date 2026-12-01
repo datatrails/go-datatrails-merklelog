@@ -8,6 +8,11 @@ entries note the affected module.
 
 ### Breaking
 
+- **massifs:** the receipt encoder orders map keys bytewise (RFC 8949
+  section 4.2.1, core deterministic), not length first, and the decoders'
+  re-encode check requires that order. A map whose keys differ in length,
+  such as `{24, -1}`, now encodes as `{24, -1}` where it was `{-1, 24}`.
+  The protected headers `SignCheckpointReceipt` emits keep their bytes.
 - **massifs:** `SignCheckpointReceipt` now signs the consistency proof's
   `tree-size-2` in the protected header under the private label
   `CheckpointLabelTreeSize2` (-65933) (ADR-0066). `tree-size-1`

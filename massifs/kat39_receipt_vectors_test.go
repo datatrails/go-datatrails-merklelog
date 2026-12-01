@@ -218,6 +218,16 @@ func TestKAT39ConsistencyNegatives(t *testing.T) {
 func TestKAT39ProtectedHeaders(t *testing.T) {
 	f := kat39Load(t)
 	for _, row := range f.ProtectedHeaders {
+		// The pinned copy predates ADR-0072 D6: its two key-order rows
+		// expect the length-first order of the superseded ADR-0068. The
+		// receipt encoder is bytewise now (FOR-576); the rows are replaced
+		// when the protocol's -01 vectors are imported with the header
+		// walker (FOR-746), and TestReceiptEncoderOrdersMapKeysBytewise
+		// covers the order meanwhile.
+		if row.Name == "skip/two-unread-labels-length-first-order" ||
+			row.Name == "reject/two-unread-labels-bytewise-order" {
+			continue
+		}
 		size, err := ProtectedHeaderTreeSize(kat39Bytes(t, row.Hex))
 		switch row.Expect.Result {
 		case "accept":

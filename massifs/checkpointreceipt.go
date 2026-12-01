@@ -145,8 +145,8 @@ type CheckpointReceipt struct {
 	Extras map[int64]cbor.RawMessage
 }
 
-// canonicalReceiptCBOR encodes deterministically (RFC 8949 canonical) so
-// encodings are stable across producers.
+// canonicalReceiptCBOR encodes in core deterministic form (RFC 8949 section
+// 4.2.1: bytewise map key order) so encodings are stable across producers.
 var canonicalReceiptCBOR cbor.EncMode
 
 // receiptDecMode is the strict decode mode for every unmarshal that reads a
@@ -163,7 +163,7 @@ var canonicalReceiptCBOR cbor.EncMode
 var receiptDecMode cbor.DecMode
 
 func init() {
-	em, err := cbor.CanonicalEncOptions().EncMode()
+	em, err := cbor.CoreDetEncOptions().EncMode()
 	if err != nil {
 		panic(fmt.Sprintf("massifs: canonical cbor mode: %v", err))
 	}

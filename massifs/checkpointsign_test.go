@@ -96,9 +96,9 @@ func TestSignCheckpointReceiptEmitsLowSSignatures(t *testing.T) {
 }
 
 // SignCheckpointReceipt's protected header must byte-match across
-// implementations (ADR-0066; the fxamacker canonical encoder places the three
-// labels in the order 1, 395, -65933, which is both RFC 7049 length-first and
-// RFC 8949 bytewise order for these keys). These vectors are cross-language
+// implementations (ADR-0066; the core deterministic encoder places the three
+// labels in the order 1, 395, -65933, which is both length-first and bytewise
+// order for these keys, so FOR-576's change of order leaves these bytes alone). These vectors are cross-language
 // KAT material.
 func TestSignCheckpointReceiptProtectedHeaderExactBytes(t *testing.T) {
 	for _, tc := range []struct {
@@ -226,4 +226,21 @@ func decodePeakReceiptSignatures(t *testing.T, receipts [][]byte) [][]byte {
 		sigs = append(sigs, sig)
 	}
 	return sigs
+}
+
+// Receipt maps are ordered bytewise (RFC 8949 section 4.2.1), not length
+// first: the key 24 (0x1818) sorts before the key -1 (0x20).
+func TestReceiptEncoderOrdersMapKeysBytewise(t *testing.T) {
+	got, err := canonicalReceiptCBOR.Marshal(map[int64]any{-1: 1, 24: 2})
+	require.NoError(t, err)
+	require.Equal(t, "a21818022001", hex.EncodeToString(got))
+
+	// The decoder's re-encode check accepts the bytewise form and rejects
+	// the length-first form.
+	_, err = decodeProtectedHeader(got)
+	require.NoError(t, err)
+	lengthFirst, err := hex.DecodeString("a22001181802")
+	require.NoError(t, err)
+	_, err = decodeProtectedHeader(lengthFirst)
+	require.ErrorIs(t, err, ErrProtectedHeaderInvalid)
 }
