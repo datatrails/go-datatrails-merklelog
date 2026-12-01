@@ -15,20 +15,28 @@ func VerifyInclusion(
 	store indexStoreGetter, hasher hash.Hash, mmrSize uint64, leafHash []byte, iNode uint64, proof [][]byte,
 ) (bool, error) {
 
+	// Refuse a malformed path before reading the store (see IncludedRootChecked).
+	root, err := IncludedRootChecked(hasher, iNode, leafHash, proof)
+	if err != nil {
+		return false, fmt.Errorf("%w: %w", ErrVerifyInclusionFailed, err)
+	}
+
 	peaks, err := PeakHashes(store, mmrSize-1)
 	if err != nil {
 		return false, err
 	}
 
-	// Get the index of the peak commiting the proven element
-	ipeak := PeakIndex(LeafCount(mmrSize), len(proof))
+	// Get the index of the peak commiting the proven element. The depth below
+	// the peak is the node's own height plus the path length, so interior
+	// nodes (and peaks) find their peak too. IncludedRootChecked has bounded
+	// the sum.
+	ipeak := PeakIndex(LeafCount(mmrSize), int(IndexHeight(iNode))+len(proof))
 
 	if ipeak >= len(peaks) {
 		return false, fmt.Errorf(
 			"%w: accumulator index for proof out of range for the provided mmr size", ErrVerifyInclusionFailed)
 	}
 
-	root := IncludedRoot(hasher, iNode, leafHash, proof)
 	if !bytes.Equal(root, peaks[ipeak]) {
 		return false, fmt.Errorf(
 			"%w: proven root not present in the accumulator", ErrVerifyInclusionFailed)
